@@ -53,6 +53,7 @@ Si una marca no tiene foto propia, la página usa la foto general de la gaseosa
 
 TEMPORADAS (Halloween, Navidad, etc.)
   portada-halloween.jpg  Portada que se muestra solo en Halloween (28 oct a 1 nov).
+  portada-navidad.jpg    Portada que se muestra solo en Navidad (1 dic a 6 ene).
   Si la cambias por otra con el mismo nombre, se usa la nueva. Las fechas y textos de cada
   temporada están en index.html, en SEASONS. Para ver cómo se ve en cualquier día:
-  wingzoneanapoima.co/?temporada=halloween   (y ?temporada=off para ver la normal)
+  wingzoneanapoima.co/?temporada=halloween  o  ?temporada=navidad   (y ?temporada=off para ver la normal)

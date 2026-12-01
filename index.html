@@ -281,6 +281,28 @@ html.season-halloween .season-bar{display:block;background:linear-gradient(90deg
 @keyframes bat-flap{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
 .web{position:absolute;top:0;right:0;width:150px;height:150px;opacity:.35;pointer-events:none;z-index:2;color:#fff}
 @media(prefers-reduced-motion:reduce){.bat{display:none}}
+/* ---------- Temporada: Navidad ---------- */
+html.season-navidad{--sun:#F2C14E;--xm-green:#0B3D2E;--xm-green-2:#145A43;--xm-red:#C8102E}
+html.season-navidad .top{background:var(--xm-green)}
+html.season-navidad .hero{background:linear-gradient(180deg,var(--xm-green) 0%,#061F17 100%);position:relative;overflow:hidden}
+html.season-navidad .contact{background:linear-gradient(180deg,#061F17 0%,var(--xm-green) 100%)}
+html.season-navidad .promos{background:linear-gradient(90deg,#F2C14E 0%,#FFE29A 100%)}
+html.season-navidad .cat h2::before{content:"🎄 "}
+html.season-navidad .tab.active{background:var(--xm-red);border-color:var(--xm-red)}
+html.season-navidad .season-bar{display:block;background:linear-gradient(90deg,var(--xm-red),var(--xm-green-2));color:#fff;font-weight:700;text-align:center;padding:9px 16px;font-size:.98rem}
+.lights{display:none}
+html.season-navidad .lights{display:flex;justify-content:space-between;gap:4px;padding:6px 10px 8px;background:#061F17;
+  background-image:linear-gradient(transparent 7px,#2b2b2b 7px,#2b2b2b 8px,transparent 8px);overflow:hidden}
+.lights i{flex:none;width:10px;height:14px;border-radius:50% 50% 45% 45%;background:#E53935;box-shadow:0 0 8px 2px currentColor;color:#E53935;
+  animation:xm-blink 1.6s ease-in-out infinite}
+.lights i:nth-child(4n+2){background:#FFD54F;color:#FFD54F;animation-delay:.4s}
+.lights i:nth-child(4n+3){background:#43A047;color:#43A047;animation-delay:.8s}
+.lights i:nth-child(4n){background:#42A5F5;color:#42A5F5;animation-delay:1.2s}
+@keyframes xm-blink{0%,100%{opacity:1}50%{opacity:.35}}
+.snow{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.flake{position:absolute;top:-24px;color:#fff;text-shadow:0 0 4px rgba(255,255,255,.7);animation:xm-snow linear infinite}
+@keyframes xm-snow{from{transform:translate(0,-20px)}50%{transform:translate(18px,50vh)}to{transform:translate(-6px,110vh)}}
+@media(prefers-reduced-motion:reduce){.flake{display:none}.lights i{animation:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -583,7 +605,14 @@ const SEASONS = [
     lead: "Semana de Halloween 🎃: Combo x6 pague 1 y lleve 2 con el cupón HALLOWEEN.",
     bar: "🎃 Semana de Halloween · Combo x6 pague 1 y lleve 2 con el cupón HALLOWEEN · hasta el 1 de noviembre",
     barLink: { text: "Ver combo →", href: "#p-c6" },
-    names: { combos: "Combos embrujados", aji: "Ají Brava de terror 💀", c6: "Combo x6 alitas 👻 2x1" } }
+    names: { combos: "Combos embrujados", aji: "Ají Brava de terror 💀", c6: "Combo x6 alitas 👻 2x1" } },
+  { id: "navidad", from: "2026-12-01", until: "2027-01-06", themeColor: "#0B3D2E",
+    portada: "imagenes/portada-navidad.jpg,imagenes/portada-navidad.png,imagenes/portada-navidad.webp",
+    title: "Alitas bravas para esta Navidad",
+    lead: "Para la novena, la cena o el parche de diciembre: pide tus combos a domicilio. 🎄",
+    bar: "🎄 Temporada navideña · Alitas para novenas y fiestas · Pedidos desde $60.000 con domicilio GRATIS (cupón ENVIO60)",
+    barLink: { text: "Ver combos →", href: "#cat-combos" },
+    names: { combos: "Combos navideños", c18: "Combo x18 alitas 🎁 para compartir", aji: "Ají Brava Wing Zone 🎅" } }
 ];
 function activeSeason(){
   let q = null;
@@ -619,6 +648,23 @@ function applySeason(){
     const web = document.createElement("div"); web.className = "web"; web.setAttribute("aria-hidden", "true");
     web.innerHTML = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1"><path d="M100 0L40 60M100 0L60 100M100 0L20 25M100 0L80 100M100 0L0 45"/><path d="M78 0Q80 12 100 18M56 0Q62 30 100 40M34 0Q44 48 100 62M14 4Q28 66 100 84"/></svg>';
     heroSec.prepend(bats, web);
+  }
+  if (SEASON.id === "navidad"){
+    const heroSec = document.querySelector(".hero");
+    const snow = document.createElement("div"); snow.className = "snow"; snow.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 24; i++){
+      const f = document.createElement("span"); f.className = "flake"; f.textContent = i % 3 ? "•" : "❄";
+      f.style.left = ((i * 37) % 100) + "%";
+      f.style.fontSize = (i % 3 ? 8 + (i % 4) * 2 : 14 + (i % 3) * 4) + "px";
+      f.style.animationDuration = (7 + (i % 5) * 1.7) + "s";
+      f.style.animationDelay = (-(i * 0.9) % 9) + "s";
+      f.style.opacity = (0.55 + (i % 4) * 0.12).toFixed(2);
+      snow.append(f);
+    }
+    const lights = document.createElement("div"); lights.className = "lights"; lights.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 28; i++) lights.append(document.createElement("i"));
+    heroSec.prepend(snow);
+    const bar = document.getElementById("seasonBar"); if (bar) bar.after(lights);
   }
 }
 
