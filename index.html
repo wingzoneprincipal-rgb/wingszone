@@ -268,6 +268,12 @@ html.season-halloween .promos{background:linear-gradient(90deg,#FF8A1F 0%,#FFB34
 html.season-halloween .cat h2::before{content:"🎃 "}
 html.season-halloween .tab.active{background:var(--hw-purple-2);border-color:var(--hw-purple-2)}
 .season-bar{display:none}
+.season-bar[hidden]{display:none!important}
+.closed-bar{background:#B3261E;color:#fff;text-align:center;padding:12px 16px;font-weight:700;font-size:1.02rem}
+.closed-bar[hidden]{display:none}
+.closed-bar span{display:block;font-weight:500;font-size:.95rem;opacity:.95;margin-top:2px}
+.closed-note{padding:24px 0;text-align:center}
+.closed-note strong{display:block;font-size:1.15rem;margin-bottom:6px}
 html.season-halloween .season-bar{display:block;background:linear-gradient(90deg,var(--hw-purple-2),#FF8A1F);color:#fff;font-weight:700;text-align:center;padding:9px 16px;font-size:.98rem}
 .season-bar a{color:#fff;margin-left:8px;white-space:nowrap}
 .bats{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -338,6 +344,7 @@ html.season-navidad .lights{display:flex;justify-content:space-between;gap:4px;p
 </header>
 
 <div class="season-bar" id="seasonBar" role="note"></div>
+<div class="closed-bar" id="closedBar" role="status" hidden></div>
 
 <main id="inicio">
   <section class="hero">
@@ -429,8 +436,16 @@ const CONFIG = {
   email: "",              // Ej: "pedidos@tucorreo.com"
   showStockNumbers: true, // Muestra "Quedan N" cuando hay inventario conectado
   lowStockAt: 5,          // Si el inventario no manda estado, "Pocas unidades" desde este número
-  mapCenter: [4.5503, -74.5361] // Centro del mapa de entrega (Anapoima) si el cliente no comparte ubicación
+  mapCenter: [4.5503, -74.5361], // Centro del mapa de entrega (Anapoima) si el cliente no comparte ubicación
+  // Cierre temporal: con activo:true la página se ve, pero no recibe pedidos (botones desactivados,
+  // sin cupones ni barra de temporada, aviso arriba). Para reabrir: activo:false.
+  cerrado: {
+    activo: true,
+    titulo: "Estamos cerrados temporalmente",
+    mensaje: "Por ahora no estamos recibiendo pedidos. Pronto volveremos con nuestras alitas bravas 🔥 Síguenos en redes para enterarte cuando reabramos."
+  }
 };
+const CERRADO = !!(CONFIG.cerrado && CONFIG.cerrado.activo);
 
 /*  Contrato con el Apps Script (código en apps-script/Codigo.gs)
     GET  {scriptUrl}?action=stock
@@ -664,7 +679,8 @@ function applySeason(){
     const lights = document.createElement("div"); lights.className = "lights"; lights.setAttribute("aria-hidden", "true");
     for (let i = 0; i < 28; i++) lights.append(document.createElement("i"));
     heroSec.prepend(snow);
-    const bar = document.getElementById("seasonBar"); if (bar) bar.after(lights);
+    const anchor = document.getElementById("closedBar") || document.getElementById("seasonBar");
+    if (anchor) anchor.after(lights);   // debajo de la barra (y del aviso de cierre, si está activo)
   }
 }
 
@@ -784,6 +800,7 @@ function hourLabel(h){
 function renderStatus(){
   const now = bogota(), today = HOURS[now.day];
   const box = $("status"), txt = $("statusText");
+  if (CERRADO){ box.className = "status closed"; txt.textContent = "Cerrado temporalmente"; return; }
   if (today && now.hour >= today[0] && now.hour < today[1]){
     box.className = "status open";
     txt.textContent = "Abierto ahora, cerramos a las " + hourLabel(today[1]);
@@ -886,7 +903,10 @@ function buildRow(p){
   }
 
   let action;
-  if (p.options){
+  if (CERRADO){
+    action = el("button", { class:"add", type:"button", disabled:true, "aria-label":p.name + " no disponible: estamos cerrados temporalmente" },
+      svg(ICONS.bag), "No disponible");
+  } else if (p.options){
     action = el("div", { class:"combo-add" },
       el("button", { class:"add", type:"button", disabled: st === "out" || q >= a,
         "aria-label":"Agregar " + p.name + " al pedido", onclick(){ addCombo(p, sku); } },
@@ -940,6 +960,7 @@ function spy(){
    ============================================================ */
 /* Cambia la cantidad de una línea del pedido. Sin "opts", la clave es el SKU. */
 function setQty(sku, n, opts){
+  if (CERRADO) return;
   const key = opts ? sku + "|" + optsText(opts) : sku;
   const max = availableOf(sku), others = qtyOf(sku) - (cart[key] ? cart[key].qty : 0);
   n = Math.max(0, Math.min(n, (max === Infinity ? 99 : max) - others));
@@ -952,6 +973,7 @@ function setQty(sku, n, opts){
   syncCart();
 }
 function addCombo(p, sku){
+  if (CERRADO) return;
   const cur = optSel[p.id];
   const missing = [];
   p.options.forEach((g, gi) => cur[gi].forEach((v, k) => { if (!v) missing.push("opt-" + p.id + "-" + gi + "-" + k); }));
@@ -1144,6 +1166,11 @@ function renderCart(){
     return;
   }
 
+  if (CERRADO){
+    body.append(el("div", { class:"closed-note", role:"status" },
+      el("strong", { text:CONFIG.cerrado.titulo }), el("p", { text:CONFIG.cerrado.mensaje })));
+    return;
+  }
   const keys = Object.keys(cart);
   if (!keys.length){
     body.append(el("div", { class:"cart-empty" },
@@ -1222,6 +1249,7 @@ function buildOrder(){
 }
 function sendOrder(){
   const msg = $("formMsg"); msg.textContent = "";
+  if (CERRADO){ msg.textContent = CONFIG.cerrado.titulo + ". " + CONFIG.cerrado.mensaje; return; }
   const f = { name:$("f-name").value.trim(), phone:$("f-phone").value.trim(), addr:$("f-addr").value.trim(),
               mail:$("f-mail").value.trim(), note:$("f-note").value.trim() };
   let bad = false, firstBad = null;
@@ -1385,7 +1413,7 @@ function renderContact(){
 function renderPromos(){
   const list = $("promoList"); list.textContent = "";
   const shown = COUPONS.filter(c => findCoupon(c.code));
-  $("promos").hidden = !shown.length;
+  $("promos").hidden = CERRADO || !shown.length;
   shown.forEach(c => {
     const span = el("span", { text:c.code });
     const btn = el("button", { class:"code", type:"button", "aria-label":"Copiar código " + c.code, async onclick(){
@@ -1415,6 +1443,18 @@ document.querySelectorAll("img[data-try]").forEach(img => {
   if (img.complete && img.naturalWidth === 0) next();
 });
 
+function applyClosed(){
+  if (!CERRADO) return;
+  const bar = $("closedBar");
+  bar.textContent = "⛔ " + CONFIG.cerrado.titulo;
+  bar.append(el("span", { text:CONFIG.cerrado.mensaje }));
+  bar.hidden = false;
+  $("seasonBar").hidden = true;                       // la barra de temporada invita a pedir
+  $("promos").hidden = true;                          // sin cupones mientras está cerrado
+  document.querySelector(".hero .lead").textContent = CONFIG.cerrado.mensaje;
+  $("hoursTable").hidden = true;
+}
+applyClosed();
 renderPromos(); renderCatalog(); renderContact(); renderHours(); renderStatus(); syncCart();
 setInterval(renderStatus, 60000);
 loadStock();
