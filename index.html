@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wings Zone Anapoima | Alitas a domicilio</title>
-<meta name="description" content="Alitas crujientes con salsas hechas en casa en Anapoima. Pide a domicilio combos de 6, 12 o 18 alitas.">
+<meta name="description" content="Alitas crujientes con salsas hechas en casa en Anapoima. Pide a domicilio combos de 5, 10 o 15 trozos de alitas.">
 <meta name="theme-color" content="#1A1A1A">
 <link rel="icon" href="logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -493,9 +493,9 @@ const COUPONS = [
   { code: "HALLOWEEN", active: true, newOnly: false, min: 0, from: "2026-10-28", until: "2026-11-01",
     promo: { type: "2x1", sku: "COMBO-6" },
     tag: "🎃 Solo hasta el 1 de noviembre",
-    title: "¡Combo x6: pague 1 y lleve 2!",
-    text: "Pide 2 Combos x6 alitas, paga solo 1 con el cupón HALLOWEEN y comparte el susto. 👻 Válido del 28 de octubre al 1 de noviembre.",
-    applied: "¡Truco o trato! 🎃 Te llevas 2 Combos x6 y pagas 1." },
+    title: "¡Combo x5: pague 1 y lleve 2!",
+    text: "Pide 2 Combos x5 alitas, paga solo 1 con el cupón HALLOWEEN y comparte el susto. 👻 Válido del 28 de octubre al 1 de noviembre.",
+    applied: "¡Truco o trato! 🎃 Te llevas 2 Combos x5 y pagas 1." },
   { code: "PRIMERAWZ", active: true, newOnly: true, min: 18900, until: "",
     tag: "🔥 Solo tu primera compra",
     title: "¡Tu primer domicilio va por nuestra cuenta!",
@@ -534,20 +534,22 @@ const comboOptions = (sauces, sides) => [
   { label: "Acompañamiento", choices: SIDES, count: sides }
 ];
 
-/* Precios tomados del menú de OlaClick (14/10/2026). Si el inventario está conectado,
+/* Los combos se llaman x5, x10 y x15 (trozos de alitas), pero conservan sus códigos internos
+   (COMBO-6, COMBO-12, COMBO-18) para no romper el inventario ni el historial de la hoja.
+   Precios tomados del menú de OlaClick (14/10/2026). Si el inventario está conectado,
    el precio de la hoja tiene prioridad. */
 const CATEGORIES = [
   { id: "combos", name: "Combos de alitas", note: "Elige tu salsa y tus acompañamientos.", products: [
-    { id: "c6",  name: "Combo x6 alitas",  combo: true, img: IMG + "d0e8a597-1181-4c56-a4bf-e086a15afd6c.jfif",
-      desc: "6 alitas a tu gusto. Incluye 1 salsa y 1 acompañamiento a elegir.",
+    { id: "c6",  name: "Combo x5 alitas",  combo: true, img: IMG + "d0e8a597-1181-4c56-a4bf-e086a15afd6c.jfif",
+      desc: "5 trozos de alitas a tu gusto. Incluye 1 salsa y 1 acompañamiento a elegir.",
       options: comboOptions(1, 1),
       variants: [{ sku: "COMBO-6", label: "", price: 18900 }] },
-    { id: "c12", name: "Combo x12 alitas", combo: true, img: IMG + "37fb862e-3605-43e0-8e6e-d9b3e1510063.jfif",
-      desc: "12 alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
+    { id: "c12", name: "Combo x10 alitas", combo: true, img: IMG + "37fb862e-3605-43e0-8e6e-d9b3e1510063.jfif",
+      desc: "10 trozos de alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
       options: comboOptions(1, 2),
       variants: [{ sku: "COMBO-12", label: "", price: 36900 }] },
-    { id: "c18", name: "Combo x18 alitas", combo: true, img: IMG + "30392fb9-8318-4b51-b13b-933f2995f129.jfif",
-      desc: "18 alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
+    { id: "c18", name: "Combo x15 alitas", combo: true, img: IMG + "30392fb9-8318-4b51-b13b-933f2995f129.jfif",
+      desc: "15 trozos de alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
       options: comboOptions(1, 2),
       variants: [{ sku: "COMBO-18", label: "", price: 53900 }] }
   ]},
@@ -617,17 +619,17 @@ const SEASONS = [
   { id: "halloween", from: "2026-10-28", until: "2026-11-01", themeColor: "#2A1240",
     portada: "imagenes/portada-halloween.jpg,imagenes/portada-halloween.png,imagenes/portada-halloween.webp",
     title: "Alitas embrujadas, hechas en Anapoima",
-    lead: "Semana de Halloween 🎃: Combo x6 pague 1 y lleve 2 con el cupón HALLOWEEN.",
-    bar: "🎃 Semana de Halloween · Combo x6 pague 1 y lleve 2 con el cupón HALLOWEEN · hasta el 1 de noviembre",
+    lead: "Semana de Halloween 🎃: Combo x5 pague 1 y lleve 2 con el cupón HALLOWEEN.",
+    bar: "🎃 Semana de Halloween · Combo x5 pague 1 y lleve 2 con el cupón HALLOWEEN · hasta el 1 de noviembre",
     barLink: { text: "Ver combo →", href: "#p-c6" },
-    names: { combos: "Combos embrujados", aji: "Ají Brava de terror 💀", c6: "Combo x6 alitas 👻 2x1" } },
+    names: { combos: "Combos embrujados", aji: "Ají Brava de terror 💀", c6: "Combo x5 alitas 👻 2x1" } },
   { id: "navidad", from: "2026-12-01", until: "2027-01-06", themeColor: "#0B3D2E",
     portada: "imagenes/portada-navidad.jpg,imagenes/portada-navidad.png,imagenes/portada-navidad.webp",
     title: "Alitas bravas para esta Navidad",
     lead: "Para la novena, la cena o el parche de diciembre: pide tus combos a domicilio. 🎄",
     bar: "🎄 Temporada navideña · Alitas para novenas y fiestas · Pedidos desde $60.000 con domicilio GRATIS (cupón ENVIO60)",
     barLink: { text: "Ver combos →", href: "#cat-combos" },
-    names: { combos: "Combos navideños", c18: "Combo x18 alitas 🎁 para compartir", aji: "Ají Brava Wing Zone 🎅" } }
+    names: { combos: "Combos navideños", c18: "Combo x15 alitas 🎁 para compartir", aji: "Ají Brava Wing Zone 🎅" } }
 ];
 function activeSeason(){
   let q = null;
