@@ -18,7 +18,7 @@ LOGO Y PORTADA
 COMBOS
   combo-6.jpg          Combo Mini (8 bocados)
   combo-12.jpg         Combo Medio (16 bocados)
-  combo-18.jpg         Combo Maxi (24 bocados)   ← ya tiene foto (plato real, fondo limpio)
+  combo-18.jpg         Combo Maxi (24 bocados)   ← ya tiene foto: imagenes/combo-18.webp
 
 ADICIONALES
   papas.jpg            Papas Cronch
