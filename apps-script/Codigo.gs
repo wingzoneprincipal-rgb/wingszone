@@ -407,7 +407,7 @@ function datosInforme_(ss, desde, hasta) {
   const sinVentas = Object.keys(inv).filter(k => !prod[k] && inv[k].visible).map(k => [inv[k].nombre]);
   const categorias = Object.keys(cat).sort((a, b) => cat[b].monto - cat[a].monto).map(c => [c, cat[c].cant, cat[c].monto, cat[c].monto / totalProd]);
 
-  // Salsas y acompañamientos: salen de la descripción, ej. "1 x Combo x10 alitas [BBQ clásica · Papas Cronch + Plátano chips]".
+  // Salsas y acompañamientos: salen de la descripción, ej. "1 x Combo Medio [BBQ clásica · Papas Cronch + Plátano chips]".
   const salsas = {}, acomp = {};
   conf.forEach(o => {
     const re = /(\d+)\s*x\s*[^;\[]*\[([^\]]+)\]/g; let m;
