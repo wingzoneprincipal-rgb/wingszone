@@ -16,9 +16,9 @@ LOGO Y PORTADA
   de la carpeta principal.
 
 COMBOS
-  combo-6.jpg          Combo x6 alitas
-  combo-12.jpg         Combo x12 alitas
-  combo-18.jpg         Combo x18 alitas
+  combo-6.jpg          Combo x5 alitas (5 trozos)
+  combo-12.jpg         Combo x10 alitas (10 trozos)
+  combo-18.jpg         Combo x15 alitas (15 trozos)
 
 ADICIONALES
   papas.jpg            Papas Cronch

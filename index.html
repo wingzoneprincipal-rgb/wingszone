@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wings Zone Anapoima | Alitas a domicilio</title>
-<meta name="description" content="Alitas crujientes con salsas hechas en casa en Anapoima. Pide a domicilio combos de 6, 12 o 18 alitas.">
+<meta name="description" content="Alitas crujientes con salsas hechas en casa en Anapoima. Pide a domicilio combos de 5, 10 o 15 trozos de alitas.">
 <meta name="theme-color" content="#1A1A1A">
 <link rel="icon" href="logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -268,6 +268,12 @@ html.season-halloween .promos{background:linear-gradient(90deg,#FF8A1F 0%,#FFB34
 html.season-halloween .cat h2::before{content:"🎃 "}
 html.season-halloween .tab.active{background:var(--hw-purple-2);border-color:var(--hw-purple-2)}
 .season-bar{display:none}
+.season-bar[hidden]{display:none!important}
+.closed-bar{background:#B3261E;color:#fff;text-align:center;padding:12px 16px;font-weight:700;font-size:1.02rem}
+.closed-bar[hidden]{display:none}
+.closed-bar span{display:block;font-weight:500;font-size:.95rem;opacity:.95;margin-top:2px}
+.closed-note{padding:24px 0;text-align:center}
+.closed-note strong{display:block;font-size:1.15rem;margin-bottom:6px}
 html.season-halloween .season-bar{display:block;background:linear-gradient(90deg,var(--hw-purple-2),#FF8A1F);color:#fff;font-weight:700;text-align:center;padding:9px 16px;font-size:.98rem}
 .season-bar a{color:#fff;margin-left:8px;white-space:nowrap}
 .bats{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -338,6 +344,7 @@ html.season-navidad .lights{display:flex;justify-content:space-between;gap:4px;p
 </header>
 
 <div class="season-bar" id="seasonBar" role="note"></div>
+<div class="closed-bar" id="closedBar" role="status" hidden></div>
 
 <main id="inicio">
   <section class="hero">
@@ -429,8 +436,16 @@ const CONFIG = {
   email: "",              // Ej: "pedidos@tucorreo.com"
   showStockNumbers: true, // Muestra "Quedan N" cuando hay inventario conectado
   lowStockAt: 5,          // Si el inventario no manda estado, "Pocas unidades" desde este número
-  mapCenter: [4.5503, -74.5361] // Centro del mapa de entrega (Anapoima) si el cliente no comparte ubicación
+  mapCenter: [4.5503, -74.5361], // Centro del mapa de entrega (Anapoima) si el cliente no comparte ubicación
+  // Cierre temporal: con activo:true la página se ve, pero no recibe pedidos (botones desactivados,
+  // sin cupones ni barra de temporada, aviso arriba). Para reabrir: activo:false.
+  cerrado: {
+    activo: true,
+    titulo: "Estamos cerrados temporalmente",
+    mensaje: "Por ahora no estamos recibiendo pedidos. Pronto volveremos con nuestras alitas bravas 🔥 Síguenos en redes para enterarte cuando reabramos."
+  }
 };
+const CERRADO = !!(CONFIG.cerrado && CONFIG.cerrado.activo);
 
 /*  Contrato con el Apps Script (código en apps-script/Codigo.gs)
     GET  {scriptUrl}?action=stock
@@ -478,9 +493,9 @@ const COUPONS = [
   { code: "HALLOWEEN", active: true, newOnly: false, min: 0, from: "2026-10-28", until: "2026-11-01",
     promo: { type: "2x1", sku: "COMBO-6" },
     tag: "🎃 Solo hasta el 1 de noviembre",
-    title: "¡Combo x6: pague 1 y lleve 2!",
-    text: "Pide 2 Combos x6 alitas, paga solo 1 con el cupón HALLOWEEN y comparte el susto. 👻 Válido del 28 de octubre al 1 de noviembre.",
-    applied: "¡Truco o trato! 🎃 Te llevas 2 Combos x6 y pagas 1." },
+    title: "¡Combo x5: pague 1 y lleve 2!",
+    text: "Pide 2 Combos x5 alitas, paga solo 1 con el cupón HALLOWEEN y comparte el susto. 👻 Válido del 28 de octubre al 1 de noviembre.",
+    applied: "¡Truco o trato! 🎃 Te llevas 2 Combos x5 y pagas 1." },
   { code: "PRIMERAWZ", active: true, newOnly: true, min: 18900, until: "",
     tag: "🔥 Solo tu primera compra",
     title: "¡Tu primer domicilio va por nuestra cuenta!",
@@ -519,20 +534,22 @@ const comboOptions = (sauces, sides) => [
   { label: "Acompañamiento", choices: SIDES, count: sides }
 ];
 
-/* Precios tomados del menú de OlaClick (14/10/2026). Si el inventario está conectado,
+/* Los combos se llaman x5, x10 y x15 (trozos de alitas), pero conservan sus códigos internos
+   (COMBO-6, COMBO-12, COMBO-18) para no romper el inventario ni el historial de la hoja.
+   Precios tomados del menú de OlaClick (14/10/2026). Si el inventario está conectado,
    el precio de la hoja tiene prioridad. */
 const CATEGORIES = [
   { id: "combos", name: "Combos de alitas", note: "Elige tu salsa y tus acompañamientos.", products: [
-    { id: "c6",  name: "Combo x6 alitas",  combo: true, img: IMG + "d0e8a597-1181-4c56-a4bf-e086a15afd6c.jfif",
-      desc: "6 alitas a tu gusto. Incluye 1 salsa y 1 acompañamiento a elegir.",
+    { id: "c6",  name: "Combo x5 alitas",  combo: true, img: IMG + "d0e8a597-1181-4c56-a4bf-e086a15afd6c.jfif",
+      desc: "5 trozos de alitas a tu gusto. Incluye 1 salsa y 1 acompañamiento a elegir.",
       options: comboOptions(1, 1),
       variants: [{ sku: "COMBO-6", label: "", price: 18900 }] },
-    { id: "c12", name: "Combo x12 alitas", combo: true, img: IMG + "37fb862e-3605-43e0-8e6e-d9b3e1510063.jfif",
-      desc: "12 alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
+    { id: "c12", name: "Combo x10 alitas", combo: true, img: IMG + "37fb862e-3605-43e0-8e6e-d9b3e1510063.jfif",
+      desc: "10 trozos de alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
       options: comboOptions(1, 2),
       variants: [{ sku: "COMBO-12", label: "", price: 36900 }] },
-    { id: "c18", name: "Combo x18 alitas", combo: true, img: IMG + "30392fb9-8318-4b51-b13b-933f2995f129.jfif",
-      desc: "18 alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
+    { id: "c18", name: "Combo x15 alitas", combo: true, img: IMG + "30392fb9-8318-4b51-b13b-933f2995f129.jfif",
+      desc: "15 trozos de alitas a tu gusto. Incluye 1 salsa y 2 acompañamientos a elegir.",
       options: comboOptions(1, 2),
       variants: [{ sku: "COMBO-18", label: "", price: 53900 }] }
   ]},
@@ -602,17 +619,17 @@ const SEASONS = [
   { id: "halloween", from: "2026-10-28", until: "2026-11-01", themeColor: "#2A1240",
     portada: "imagenes/portada-halloween.jpg,imagenes/portada-halloween.png,imagenes/portada-halloween.webp",
     title: "Alitas embrujadas, hechas en Anapoima",
-    lead: "Semana de Halloween 🎃: Combo x6 pague 1 y lleve 2 con el cupón HALLOWEEN.",
-    bar: "🎃 Semana de Halloween · Combo x6 pague 1 y lleve 2 con el cupón HALLOWEEN · hasta el 1 de noviembre",
+    lead: "Semana de Halloween 🎃: Combo x5 pague 1 y lleve 2 con el cupón HALLOWEEN.",
+    bar: "🎃 Semana de Halloween · Combo x5 pague 1 y lleve 2 con el cupón HALLOWEEN · hasta el 1 de noviembre",
     barLink: { text: "Ver combo →", href: "#p-c6" },
-    names: { combos: "Combos embrujados", aji: "Ají Brava de terror 💀", c6: "Combo x6 alitas 👻 2x1" } },
+    names: { combos: "Combos embrujados", aji: "Ají Brava de terror 💀", c6: "Combo x5 alitas 👻 2x1" } },
   { id: "navidad", from: "2026-12-01", until: "2027-01-06", themeColor: "#0B3D2E",
     portada: "imagenes/portada-navidad.jpg,imagenes/portada-navidad.png,imagenes/portada-navidad.webp",
     title: "Alitas bravas para esta Navidad",
     lead: "Para la novena, la cena o el parche de diciembre: pide tus combos a domicilio. 🎄",
     bar: "🎄 Temporada navideña · Alitas para novenas y fiestas · Pedidos desde $60.000 con domicilio GRATIS (cupón ENVIO60)",
     barLink: { text: "Ver combos →", href: "#cat-combos" },
-    names: { combos: "Combos navideños", c18: "Combo x18 alitas 🎁 para compartir", aji: "Ají Brava Wing Zone 🎅" } }
+    names: { combos: "Combos navideños", c18: "Combo x15 alitas 🎁 para compartir", aji: "Ají Brava Wing Zone 🎅" } }
 ];
 function activeSeason(){
   let q = null;
@@ -664,7 +681,8 @@ function applySeason(){
     const lights = document.createElement("div"); lights.className = "lights"; lights.setAttribute("aria-hidden", "true");
     for (let i = 0; i < 28; i++) lights.append(document.createElement("i"));
     heroSec.prepend(snow);
-    const bar = document.getElementById("seasonBar"); if (bar) bar.after(lights);
+    const anchor = document.getElementById("closedBar") || document.getElementById("seasonBar");
+    if (anchor) anchor.after(lights);   // debajo de la barra (y del aviso de cierre, si está activo)
   }
 }
 
@@ -784,6 +802,7 @@ function hourLabel(h){
 function renderStatus(){
   const now = bogota(), today = HOURS[now.day];
   const box = $("status"), txt = $("statusText");
+  if (CERRADO){ box.className = "status closed"; txt.textContent = "Cerrado temporalmente"; return; }
   if (today && now.hour >= today[0] && now.hour < today[1]){
     box.className = "status open";
     txt.textContent = "Abierto ahora, cerramos a las " + hourLabel(today[1]);
@@ -886,7 +905,10 @@ function buildRow(p){
   }
 
   let action;
-  if (p.options){
+  if (CERRADO){
+    action = el("button", { class:"add", type:"button", disabled:true, "aria-label":p.name + " no disponible: estamos cerrados temporalmente" },
+      svg(ICONS.bag), "No disponible");
+  } else if (p.options){
     action = el("div", { class:"combo-add" },
       el("button", { class:"add", type:"button", disabled: st === "out" || q >= a,
         "aria-label":"Agregar " + p.name + " al pedido", onclick(){ addCombo(p, sku); } },
@@ -940,6 +962,7 @@ function spy(){
    ============================================================ */
 /* Cambia la cantidad de una línea del pedido. Sin "opts", la clave es el SKU. */
 function setQty(sku, n, opts){
+  if (CERRADO) return;
   const key = opts ? sku + "|" + optsText(opts) : sku;
   const max = availableOf(sku), others = qtyOf(sku) - (cart[key] ? cart[key].qty : 0);
   n = Math.max(0, Math.min(n, (max === Infinity ? 99 : max) - others));
@@ -952,6 +975,7 @@ function setQty(sku, n, opts){
   syncCart();
 }
 function addCombo(p, sku){
+  if (CERRADO) return;
   const cur = optSel[p.id];
   const missing = [];
   p.options.forEach((g, gi) => cur[gi].forEach((v, k) => { if (!v) missing.push("opt-" + p.id + "-" + gi + "-" + k); }));
@@ -1144,6 +1168,11 @@ function renderCart(){
     return;
   }
 
+  if (CERRADO){
+    body.append(el("div", { class:"closed-note", role:"status" },
+      el("strong", { text:CONFIG.cerrado.titulo }), el("p", { text:CONFIG.cerrado.mensaje })));
+    return;
+  }
   const keys = Object.keys(cart);
   if (!keys.length){
     body.append(el("div", { class:"cart-empty" },
@@ -1222,6 +1251,7 @@ function buildOrder(){
 }
 function sendOrder(){
   const msg = $("formMsg"); msg.textContent = "";
+  if (CERRADO){ msg.textContent = CONFIG.cerrado.titulo + ". " + CONFIG.cerrado.mensaje; return; }
   const f = { name:$("f-name").value.trim(), phone:$("f-phone").value.trim(), addr:$("f-addr").value.trim(),
               mail:$("f-mail").value.trim(), note:$("f-note").value.trim() };
   let bad = false, firstBad = null;
@@ -1385,7 +1415,7 @@ function renderContact(){
 function renderPromos(){
   const list = $("promoList"); list.textContent = "";
   const shown = COUPONS.filter(c => findCoupon(c.code));
-  $("promos").hidden = !shown.length;
+  $("promos").hidden = CERRADO || !shown.length;
   shown.forEach(c => {
     const span = el("span", { text:c.code });
     const btn = el("button", { class:"code", type:"button", "aria-label":"Copiar código " + c.code, async onclick(){
@@ -1415,6 +1445,18 @@ document.querySelectorAll("img[data-try]").forEach(img => {
   if (img.complete && img.naturalWidth === 0) next();
 });
 
+function applyClosed(){
+  if (!CERRADO) return;
+  const bar = $("closedBar");
+  bar.textContent = "⛔ " + CONFIG.cerrado.titulo;
+  bar.append(el("span", { text:CONFIG.cerrado.mensaje }));
+  bar.hidden = false;
+  $("seasonBar").hidden = true;                       // la barra de temporada invita a pedir
+  $("promos").hidden = true;                          // sin cupones mientras está cerrado
+  document.querySelector(".hero .lead").textContent = CONFIG.cerrado.mensaje;
+  $("hoursTable").hidden = true;
+}
+applyClosed();
 renderPromos(); renderCatalog(); renderContact(); renderHours(); renderStatus(); syncCart();
 setInterval(renderStatus, 60000);
 loadStock();
