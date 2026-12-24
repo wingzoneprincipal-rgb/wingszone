@@ -16,9 +16,9 @@ LOGO Y PORTADA
   de la carpeta principal.
 
 COMBOS
-  combo-6.jpg          Combo x5 alitas (5 trozos)
-  combo-12.jpg         Combo x10 alitas (10 trozos)
-  combo-18.jpg         Combo x15 alitas (15 trozos)
+  combo-6.jpg          Combo Mini (8 bocados)
+  combo-12.jpg         Combo Medio (16 bocados)
+  combo-18.jpg         Combo Maxi (24 bocados)
 
 ADICIONALES
   papas.jpg            Papas Cronch
