@@ -8,6 +8,7 @@
  *                          (lo usa la página para mostrar "Agotado", "Quedan N", etc.)
  *   GET  ?action=reviews -> reseñas marcadas "Sí" en la hoja Reseñas (la crea si no existe)
  *   POST action=order   -> registra el pedido como "Pendiente" en Pedidos y Detalle
+ *   POST action=event   -> registra una solicitud de "Aparta tu evento" en la hoja Eventos (la crea si no existe)
  *                          (sus unidades quedan reservadas hasta que lo confirmes)
  *
  * Las columnas calculadas (totales, reservado, salidas, stock, estado) las escribe este script como
@@ -20,6 +21,8 @@ const HOJA_DETALLE = "Detalle";
 const HOJA_RESENAS = "Reseñas";
 const MAX_RESENAS = 12;    // cuántas reseñas muestra la página como máximo
 const HOJA_INFORME = "Informe";
+const HOJA_EVENTOS = "Eventos";
+const ESTADOS_EVENTO = ["Por cotizar", "Cotizado", "Abonado", "Realizado", "Cancelado"];
 const CORREO_INFORMES = "wingzoneprincipal@gmail.com";   // a dónde llegan los informes automáticos
 const TZ = "America/Bogota";
 const PRIMERA_FILA = 5;   // los datos empiezan en la fila 5 en todas las hojas
@@ -39,12 +42,12 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: "JSON inválido" });
   }
-  if (data.action !== "order") return json_({ ok: false, error: "Acción desconocida" });
+  if (data.action !== "order" && data.action !== "event") return json_({ ok: false, error: "Acción desconocida" });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);   // evita que dos pedidos al tiempo caigan en la misma fila
   try {
-    return json_(registrarPedido_(data));
+    return json_(data.action === "event" ? registrarEvento_(data) : registrarPedido_(data));
   } finally {
     lock.releaseLock();
   }
@@ -149,6 +152,64 @@ function registrarPedido_(d) {
   return { ok: true, id };
 }
 
+/* ---------- Aparta tu evento ----------
+   Columnas de la hoja Eventos (desde la fila 5):
+   A ID · B Solicitado · C Cliente · D WhatsApp · E Tipo de evento · F Fecha del evento · G Hora
+   H Personas · I Dirección o barrio · J Le interesa · K Presupuesto aprox. · L Comentarios
+   M Estado (Por cotizar / Cotizado / Abonado / Realizado / Cancelado)
+   N Valor cotizado (lo escribes tú) · O Abono 50% (se calcula solo) · P Notas */
+
+function hojaEventos_(ss) {
+  let sh = ss.getSheetByName(HOJA_EVENTOS);
+  if (sh) return sh;
+  sh = ss.insertSheet(HOJA_EVENTOS);
+  sh.getRange(1, 1).setValue("Aparta tu evento · solicitudes de cotización").setFontWeight("bold").setFontSize(14);
+  sh.getRange(2, 1).setValue("Llegan solas desde la página. Envía la cotización por WhatsApp, escribe el Valor cotizado y el abono del 50% se calcula solo. Cambia el Estado según avance.");
+  sh.getRange(4, 1, 1, 16).setValues([["ID", "Solicitado", "Cliente", "WhatsApp", "Tipo de evento", "Fecha del evento", "Hora",
+    "Personas", "Dirección o barrio", "Le interesa", "Presupuesto aprox.", "Comentarios", "Estado", "Valor cotizado (COP)", "Abono 50% (COP)", "Notas"]])
+    .setFontWeight("bold").setBackground("#1A1A1A").setFontColor("#FFFFFF");
+  sh.getRange(5, 13, 996, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS_EVENTO, true).build());
+  sh.getRange(5, 14, 996, 2).setNumberFormat("$#,##0");
+  sh.getRange(5, 2, 996, 1).setNumberFormat("dd/mm/yyyy hh:mm");
+  sh.getRange(5, 6, 996, 1).setNumberFormat("dd/mm/yyyy");
+  sh.setFrozenRows(4);
+  [130, 130, 160, 120, 140, 110, 70, 80, 200, 180, 120, 260, 110, 130, 120, 200].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  return sh;
+}
+
+function registrarEvento_(d) {
+  const ss = SpreadsheetApp.getActive();
+  const sh = hojaEventos_(ss);
+  const id = String(d.id || "").trim();
+  if (!id) return { ok: false, error: "Solicitud sin ID" };
+  const fila = filaLibre_(sh);
+  if (fila > PRIMERA_FILA) {
+    const ids = sh.getRange(PRIMERA_FILA, 1, fila - PRIMERA_FILA, 1).getValues().map(r => String(r[0]));
+    if (ids.indexOf(id) >= 0) return { ok: true, duplicado: true };
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d.fechaEvento || ""));
+  const fechaEvento = m ? new Date(+m[1], +m[2] - 1, +m[3]) : texto_(d.fechaEvento, 20);
+  const personas = Math.max(0, Math.floor(Number(d.personas) || 0));
+  sh.getRange(fila, 1, 1, 13).setValues([[
+    id, d.fecha ? new Date(d.fecha) : new Date(), texto_(d.cliente, 150), texto_(d.telefono, 30), texto_(d.tipo, 60),
+    fechaEvento, texto_(d.hora, 10), personas || "", texto_(d.direccion, 200), texto_(d.interes, 200),
+    texto_(d.presupuesto, 60), texto_(d.comentarios, 600), "Por cotizar"
+  ]]);
+  return { ok: true, id };
+}
+
+// Al escribir el Valor cotizado (columna N), calcula el abono del 50% en la columna O.
+function abonoEvento_(rango) {
+  const sh = rango.getSheet();
+  if (rango.getLastRow() < PRIMERA_FILA || rango.getColumn() > 14 || rango.getLastColumn() < 14) return;
+  const desde = Math.max(rango.getRow(), PRIMERA_FILA), n = rango.getLastRow() - desde + 1;
+  const valores = sh.getRange(desde, 14, n, 1).getValues();
+  sh.getRange(desde, 15, n, 1).setValues(valores.map(v => {
+    const x = typeof v[0] === "number" ? v[0] : Number(String(v[0]).replace(/[^\d]/g, ""));   // "$250.000" -> 250000
+    return [v[0] === "" || !Number.isFinite(x) ? "" : Math.round(x / 2)];
+  }));
+}
+
 /* ---------- Cálculos (sin fórmulas) ----------
    Las cuentas (totales de pedidos, reservado, salidas, stock y estado) las hace este script y las
    escribe como números. Así no dependen de fórmulas que se puedan borrar o que la configuración
@@ -247,6 +308,7 @@ function onEdit(e) {
       if (e.range.getColumn() <= 2 && e.range.getLastColumn() >= 2 && e.range.getRow() <= 4 && e.range.getLastRow() >= 2) generarInforme();
       return;
     }
+    if (hoja === HOJA_EVENTOS) { abonoEvento_(e.range); return; }
     if ([HOJA_PEDIDOS, HOJA_DETALLE, HOJA_INVENTARIO, "Movimientos"].indexOf(hoja) < 0) return;
     if (e.range.getRow() < PRIMERA_FILA && e.range.getLastRow() < PRIMERA_FILA) return;
     recalcular_(SpreadsheetApp.getActive());

@@ -96,6 +96,19 @@ INFORME DE VENTAS
     wingzoneprincipal@gmail.com (se cambia en CORREO_INFORMES, al inicio del código).
     La primera vez Google pide permiso para enviar correos y programar tareas.
 
+APARTA TU EVENTO
+----------------
+  Las solicitudes del formulario "Aparta tu evento" de la página llegan a tu WhatsApp y a la
+  hoja "Eventos" (se crea sola con la primera solicitud). Es solo cotización: la página no
+  calcula precios.
+  1. Requiere el Codigo.gs más reciente: pégalo en Apps Script y publica una nueva versión
+     (Implementar > Gestionar implementaciones > lápiz > Nueva versión).
+  2. Cada solicitud llega en estado "Por cotizar". Envía la cotización por WhatsApp y escribe
+     el "Valor cotizado": el "Abono 50%" se calcula solo.
+  3. Cambia el Estado según avance: Cotizado > Abonado > Realizado (o Cancelado).
+  En la página: mínimo 2 días de anticipación y abono del 50% (se cambian en EVENTOS,
+  dentro de index.html). Funciona aunque la página esté cerrada temporalmente.
+
 RESEÑAS DE CLIENTES
 -------------------
   La hoja "Reseñas" guarda las opiniones que se muestran en la página
