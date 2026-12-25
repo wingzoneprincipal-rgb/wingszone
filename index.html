@@ -152,6 +152,28 @@ a{color:inherit}
 .ci-opts{margin-top:4px;color:var(--muted);font-size:.92rem}
 .notice{background:var(--mist);border-left:4px solid var(--warn);padding:10px 14px;margin:16px 0 0;font-size:.95rem}
 
+/* ---------- Aparta tu evento ---------- */
+.events{background:var(--paper);padding:52px 0;border-top:1px solid var(--line)}
+.events h2{font-family:var(--display);font-weight:400;font-size:2.4rem;line-height:1;margin:0 0 8px;text-transform:uppercase}
+.ev-lead{margin:0 0 18px;max-width:62ch;color:var(--muted)}
+.ev-steps{list-style:none;counter-reset:ev;margin:0 0 22px;padding:0;display:grid;gap:10px}
+.ev-steps li{counter-increment:ev;display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:start;background:var(--mist);border-radius:10px;padding:12px 14px}
+.ev-steps li::before{content:counter(ev);grid-row:span 2;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;display:grid;place-items:center}
+.ev-steps span{color:var(--muted);font-size:.95rem}
+@media(min-width:760px){.ev-steps{grid-template-columns:repeat(3,1fr)}}
+.ev-closed{background:#FFF4E0;border-left:4px solid var(--warn);padding:10px 14px;margin:0 0 16px;font-size:.95rem}
+.ev-form{display:grid;gap:4px;max-width:640px}
+.ev-row{display:grid;gap:0 14px}
+@media(min-width:560px){.ev-row{grid-template-columns:1fr 1fr}}
+.ev-form select{width:100%;border:2px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+.ev-form select:focus{border-color:var(--ink);outline:none}
+.ev-form select.bad{border-color:var(--bad)}
+.ev-checks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:4px}
+.ev-checks label{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.ev-form .ev-checks input{width:18px;height:18px;flex:none;padding:0;margin:0;accent-color:var(--red)}
+.ev-form .ev-checks label{display:inline-flex;margin:0}
+.ev-done{margin-top:14px;padding:14px;background:var(--mist);border-left:4px solid var(--ok);max-width:640px}
+
 /* ---------- Reseñas ---------- */
 .reviews{background:var(--mist);padding:52px 0}
 .reviews h2{font-family:var(--display);font-weight:400;font-size:2.4rem;line-height:1;margin:0 0 6px;text-transform:uppercase}
@@ -333,6 +355,7 @@ html.season-navidad .lights{display:flex;justify-content:space-between;gap:4px;p
     </a>
     <nav aria-label="Principal">
       <a href="#menu">Menú</a>
+      <a href="#eventos">Eventos</a>
       <a href="#contacto">Contacto</a>
     </nav>
     <button class="cart-btn" id="openCart" type="button" aria-label="Ver mi pedido">
@@ -355,6 +378,7 @@ html.season-navidad .lights{display:flex;justify-content:space-between;gap:4px;p
       <p class="lead">Crujientes, con salsas hechas en casa. Pídelas a domicilio.</p>
       <div class="hero-actions">
         <a class="btn btn-sun" href="#menu">Ver el menú</a>
+        <a class="btn btn-line" href="#eventos">🎉 Aparta tu evento</a>
         <a class="btn btn-line" id="heroWa" href="#contacto">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12Z"/></svg>
           Escríbenos por WhatsApp
@@ -377,6 +401,20 @@ html.season-navidad .lights{display:flex;justify-content:space-between;gap:4px;p
     </div>
   </section>
 </main>
+
+<section class="events" id="eventos" aria-labelledby="evTitle">
+  <div class="wrap">
+    <h2 id="evTitle">Aparta tu evento 🎉</h2>
+    <p class="ev-lead">Cumpleaños, novenas, reuniones familiares, partidos o el almuerzo de la oficina: cuéntanos de tu evento y te enviamos la cotización por WhatsApp.</p>
+    <ol class="ev-steps">
+      <li><strong>Llena el formulario</strong><span>Con al menos 2 días de anticipación.</span></li>
+      <li><strong>Te cotizamos por WhatsApp</strong><span>Armamos el pedido a la medida de tu evento.</span></li>
+      <li><strong>Aparta con el 50%</strong><span>Abono por Nequi, Daviplata, Bre-B o link de pago. El resto, al entregar.</span></li>
+    </ol>
+    <p class="ev-closed" id="evClosed" hidden></p>
+    <div id="eventForm"></div>
+  </div>
+</section>
 
 <section class="reviews" id="resenas" aria-labelledby="revTitle" hidden>
   <div class="wrap">
@@ -1445,6 +1483,110 @@ document.querySelectorAll("img[data-try]").forEach(img => {
   if (img.complete && img.naturalWidth === 0) next();
 });
 
+/* ============================================================
+   APARTA TU EVENTO (solo cotización: la página no calcula precios)
+   ============================================================
+   La solicitud se abre en WhatsApp y queda en la hoja "Eventos". Funciona aunque la página
+   esté cerrada temporalmente (para fechas futuras). */
+const EVENTOS = {
+  minDias: 2,                       // anticipación mínima
+  abono: 50,                        // % de abono para apartar
+  tipos: ["Cumpleaños", "Novena o fiesta de fin de año", "Reunión familiar", "Partido de fútbol", "Empresa u oficina", "Otro"],
+  intereses: ["Combos de alitas", "Adicionales", "Gaseosas", "Cervezas"]
+};
+let evSent = null;
+function addDaysKey(k, n){ const [y, m, d] = k.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+function fmtKey(k){ const [y, m, d] = k.split("-"); return d + "/" + m + "/" + y; }
+function renderEventForm(){
+  const box = $("eventForm"); box.textContent = "";
+  if (CERRADO){ const n = $("evClosed"); n.hidden = false;
+    n.textContent = "Aunque por ahora estamos cerrados, puedes apartar tu evento para una fecha futura: te confirmamos disponibilidad por WhatsApp."; }
+  if (evSent){
+    box.append(el("div", { class:"ev-done", role:"status" },
+      el("strong", { text:"Abrimos WhatsApp con tu solicitud." }),
+      el("p", { text:"Envía el mensaje y te respondemos con la cotización. Tu evento queda apartado con el abono del " + EVENTOS.abono + "%." }),
+      el("button", { class:"btn btn-red", type:"button", onclick(){ evSent = null; renderEventForm(); } }, "Solicitar otro evento")));
+    return;
+  }
+  const minKey = addDaysKey(todayBogota(), EVENTOS.minDias);
+  const field = (id, label, input, hint) => el("div", { class:"field" },
+    el("label", { for:id }, label, hint ? el("span", { class:"hint", text:" " + hint }) : null), input);
+  const tipo = el("select", { id:"ev-tipo", required:true }, el("option", { value:"", text:"Elige…" }), ...EVENTOS.tipos.map(t => el("option", { value:t, text:t })));
+  box.append(el("form", { class:"ev-form", id:"evForm", novalidate:true, onsubmit(e){ e.preventDefault(); sendEvent(); } },
+    el("div", { class:"ev-row" },
+      field("ev-name", "Nombre", el("input", { id:"ev-name", type:"text", autocomplete:"name", required:true })),
+      field("ev-phone", "WhatsApp", el("input", { id:"ev-phone", type:"tel", inputmode:"tel", autocomplete:"tel", required:true, placeholder:"Ej: 300 123 4567" }))),
+    el("div", { class:"ev-row" },
+      field("ev-tipo", "Tipo de evento", tipo),
+      field("ev-personas", "¿Cuántas personas?", el("input", { id:"ev-personas", type:"number", inputmode:"numeric", min:"1", max:"1000", required:true, placeholder:"Ej: 20" }))),
+    el("div", { class:"ev-row" },
+      field("ev-fecha", "Fecha del evento", el("input", { id:"ev-fecha", type:"date", min:minKey, required:true }), "(desde el " + fmtKey(minKey) + ")"),
+      field("ev-hora", "Hora aproximada", el("input", { id:"ev-hora", type:"time", required:true }))),
+    field("ev-dir", "Dirección o barrio de entrega", el("input", { id:"ev-dir", type:"text", autocomplete:"street-address", required:true, placeholder:"Calle, número, barrio o conjunto" })),
+    el("div", { class:"field" }, el("span", { class:"hint", style:"display:block;font-weight:700;color:var(--ink);margin-bottom:4px", text:"¿Qué te gustaría? (opcional)" }),
+      el("div", { class:"ev-checks" }, ...EVENTOS.intereses.map((t, i) => el("label", {},
+        el("input", { type:"checkbox", name:"ev-int", value:t, id:"ev-int-" + i }), t)))),
+    field("ev-pres", "Presupuesto aproximado", el("input", { id:"ev-pres", type:"text", inputmode:"numeric", maxlength:"20", placeholder:"Ej: 300.000" }), "(opcional)"),
+    field("ev-com", "Cuéntanos más", el("textarea", { id:"ev-com", maxlength:"500", placeholder:"Ej: es un cumpleaños infantil, preferimos salsas sin picante" }), "(opcional)"),
+    el("label", { class:"check", id:"evDataBox", style:"margin-top:10px" },
+      el("input", { type:"checkbox", id:"ev-data", required:true, onchange(){ $("evDataBox").classList.remove("bad"); } }),
+      el("span", {}, "Acepto la ", el("a", { href:"privacidad.html", target:"_blank", rel:"noopener", text:"política de tratamiento de datos personales" }), ". (Obligatorio)")),
+    el("p", { class:"form-msg", id:"evMsg", role:"alert" }),
+    el("button", { class:"btn btn-red send", type:"submit" }, svg(ICONS.wa), "Pedir cotización por WhatsApp")));
+}
+function sendEvent(){
+  const v = id => ($(id).value || "").trim();
+  const msg = $("evMsg"); msg.textContent = "";
+  const minKey = addDaysKey(todayBogota(), EVENTOS.minDias);
+  const f = { name:v("ev-name"), phone:v("ev-phone"), tipo:v("ev-tipo"), personas:v("ev-personas"), fecha:v("ev-fecha"),
+              hora:v("ev-hora"), dir:v("ev-dir"), pres:v("ev-pres"), com:v("ev-com"),
+              interes:[...document.querySelectorAll('input[name="ev-int"]:checked')].map(x => x.value) };
+  const bad = [];
+  const flag = (id, cond) => { $(id).classList.toggle("bad", cond); if (cond) bad.push(id); };
+  flag("ev-name", !f.name);
+  flag("ev-phone", f.phone.replace(/\D/g, "").length < 7);
+  flag("ev-tipo", !f.tipo);
+  flag("ev-personas", !(Number(f.personas) >= 1));
+  flag("ev-fecha", !f.fecha || f.fecha < minKey);
+  flag("ev-hora", !f.hora);
+  flag("ev-dir", !f.dir);
+  const okData = $("ev-data").checked; $("evDataBox").classList.toggle("bad", !okData); if (!okData) bad.push("ev-data");
+  if (bad.length){
+    msg.textContent = (f.fecha && f.fecha < minKey)
+      ? "Los eventos se apartan con al menos " + EVENTOS.minDias + " días de anticipación: elige una fecha desde el " + fmtKey(minKey) + "."
+      : "Faltan datos. Revisa los campos marcados en rojo.";
+    $(bad[0]).focus(); return;
+  }
+  const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const id = "E-" + String(d.getFullYear()).slice(2) + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+  const text = [
+    "🎉 *Aparta tu evento · Wings Zone* (" + id + ")", "",
+    "*Cliente:* " + f.name,
+    "*WhatsApp:* " + f.phone,
+    "*Evento:* " + f.tipo,
+    "*Fecha:* " + fmtKey(f.fecha) + " · " + f.hora,
+    "*Personas:* " + f.personas,
+    "*Entrega en:* " + f.dir,
+    f.interes.length ? "*Me interesa:* " + f.interes.join(", ") : null,
+    f.pres ? "*Presupuesto aproximado:* " + f.pres : null,
+    f.com ? "*Comentarios:* " + f.com : null, "",
+    "Quedo atento a la cotización. Entiendo que el evento se aparta con el " + EVENTOS.abono + "% de abono."
+  ].filter(x => x !== null).join("\n");
+  if (CONFIG.scriptUrl){
+    try {
+      fetch(CONFIG.scriptUrl, { method:"POST", mode:"no-cors", keepalive:true, headers:{ "Content-Type":"text/plain;charset=utf-8" },
+        body: JSON.stringify({ action:"event", id, fecha:d.toISOString(), cliente:f.name, telefono:f.phone, tipo:f.tipo,
+          fechaEvento:f.fecha, hora:f.hora, personas:f.personas, direccion:f.dir, interes:f.interes.join(", "),
+          presupuesto:f.pres, comentarios:f.com }) }).catch(() => {});
+    } catch (e) { /* si falla el registro, la solicitud igual sale por WhatsApp */ }
+  }
+  track("Lead", { content_name:"Aparta tu evento", content_category:f.tipo });
+  const url = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(text);
+  const w = window.open(url, "_blank", "noopener");
+  if (!w) location.href = url;
+  evSent = id; renderEventForm();
+}
+
 function applyClosed(){
   if (!CERRADO) return;
   const bar = $("closedBar");
@@ -1458,6 +1600,7 @@ function applyClosed(){
 }
 applyClosed();
 renderPromos(); renderCatalog(); renderContact(); renderHours(); renderStatus(); syncCart();
+renderEventForm();
 setInterval(renderStatus, 60000);
 loadStock();
 loadReviews();
