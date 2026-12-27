@@ -153,6 +153,12 @@ a{color:inherit}
 .notice{background:var(--mist);border-left:4px solid var(--warn);padding:10px 14px;margin:16px 0 0;font-size:.95rem}
 
 /* ---------- Aparta tu evento ---------- */
+.ev-card{background:var(--mist);border-left:5px solid var(--red);border-radius:12px;padding:16px 18px;margin:10px 0 4px}
+.ev-card strong{font-size:1.15rem}
+.ev-card p{margin:6px 0 10px}
+.ev-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ev-tags span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.9rem;font-weight:600}
+.ev-card .ev-min{color:var(--muted);font-size:.93rem}
 .events{background:var(--paper);padding:52px 0;border-top:1px solid var(--line)}
 .events h2{font-family:var(--display);font-weight:400;font-size:2.4rem;line-height:1;margin:0 0 8px;text-transform:uppercase}
 .ev-lead{margin:0 0 18px;max-width:62ch;color:var(--muted)}
@@ -984,7 +990,21 @@ function renderCatalog(){
     root.append(sec);
     tabs.append(el("a", { class:"tab", href:"#cat-" + c.id, "data-cat":c.id, text:seasonName(c.id, c.name) }));
   });
+  root.append(eventCategory());
+  tabs.append(el("a", { class:"tab", href:"#cat-eventos", "data-cat":"eventos", text:"🎉 Eventos" }));
   spy();
+}
+/* Categoría "Eventos": no se agrega al carrito; lleva al formulario de cotización (#eventos). */
+function eventCategory(){
+  return el("section", { class:"cat", id:"cat-eventos", "aria-labelledby":"h-eventos" },
+    el("h2", { id:"h-eventos", text:"Eventos 🎉" }),
+    el("p", { class:"cat-note", text:"Pedidos grandes para tu celebración, cotizados a tu medida." }),
+    el("div", { class:"ev-card" },
+      el("strong", { text:"Aparta tu evento" }),
+      el("p", { text:"Alitas, adicionales y bebidas para cumpleaños, novenas, reuniones, partidos o la oficina. Te enviamos la cotización por WhatsApp y apartas con el " + EVENTOS.abono + "% de abono." }),
+      el("div", { class:"ev-tags" }, ...EVENTOS.tipos.filter(t => t !== "Otro").map(t => el("span", { text:t }))),
+      el("p", { class:"ev-min", text:"Pídelo con mínimo " + EVENTOS.minDias + " días de anticipación." }),
+      el("a", { class:"btn btn-red", href:"#eventos" }, "Cotizar mi evento")));
 }
 function spy(){
   if (!("IntersectionObserver" in window)) return;
