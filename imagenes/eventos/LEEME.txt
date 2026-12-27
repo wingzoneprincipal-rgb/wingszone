@@ -1,0 +1,7 @@
+FOTOS DEL BANNER DE "EVENTOS"
+=============================
+Sube aquí fotos de tus eventos y pedidos grandes (jpg, png o webp, idealmente de menos de 1 MB,
+horizontales). Luego agrégalas en index.html, dentro de EVENTOS > fotos:
+  { src: "imagenes/eventos/cumple-1.jpg", alt: "Cumpleaños con alitas" }
+Las fotos se desplazan solas hacia la izquierda; con el mouse encima se pausan.
+También puedes enviarle las fotos a Claude y él las monta.

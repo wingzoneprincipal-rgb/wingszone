@@ -1,0 +1,12 @@
+VIDEOS PARA LA CATEGORÍA "EVENTOS"
+==================================
+1. Graba el video con el celular, de preferencia vertical (como un estado o un Reel).
+2. Que pese máximo 25 MB (de 15 a 40 segundos suele ser suficiente). Si pesa más, súbelo a
+   YouTube (puede ser "No listado") y usa el enlace.
+3. Ponle un nombre simple, sin espacios ni tildes: evento-1.mp4, cumple-laura.mp4
+4. Súbelo a esta carpeta "videos" desde GitHub: Add file > Upload files > Commit changes.
+5. Agrégalo en index.html, dentro de EVENTOS > videos:
+     { src: "videos/evento-1.mp4", titulo: "Cumpleaños de Laura" }
+   o, si es de YouTube:
+     { src: "https://youtu.be/XXXXXXXXXXX", titulo: "Así preparamos tu pedido" }
+También puedes enviarle el video a Claude y él lo monta.
