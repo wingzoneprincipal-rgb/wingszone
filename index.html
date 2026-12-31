@@ -456,13 +456,17 @@ const CONFIG = {
   mapCenter: [4.5503, -74.5361], // Centro del mapa de entrega (Anapoima) si el cliente no comparte ubicación
   // Cierre temporal: con activo:true la página se ve, pero no recibe pedidos (botones desactivados,
   // sin cupones ni barra de temporada, aviso arriba). Para reabrir: activo:false.
+  // "hasta" (opcional, hora de Colombia): la página se reabre sola en ese momento. Sin "hasta", queda
+  // cerrada hasta que se ponga activo:false.
   cerrado: {
-    activo: false,
-    titulo: "Estamos cerrados temporalmente",
-    mensaje: "Por ahora no estamos recibiendo pedidos. Pronto volveremos con nuestras alitas bravas 🔥 Síguenos en redes para enterarte cuando reabramos."
+    activo: true,
+    hasta: "2027-01-02T16:30",
+    titulo: "¡Felices fiestas! Estamos de descanso",
+    mensaje: "Volvemos el sábado 2 de enero de 2027 desde las 4:30 p. m. con nuestras alitas bravas 🔥 ¡Próspero año 2027!"
   }
 };
-const CERRADO = !!(CONFIG.cerrado && CONFIG.cerrado.activo);
+const CIERRE_HASTA = CONFIG.cerrado && CONFIG.cerrado.hasta ? new Date(CONFIG.cerrado.hasta + ":00-05:00").getTime() : NaN;
+const CERRADO = !!(CONFIG.cerrado && CONFIG.cerrado.activo) && !(Date.now() >= CIERRE_HASTA);
 
 /*  Contrato con el Apps Script (código en apps-script/Codigo.gs)
     GET  {scriptUrl}?action=stock
@@ -619,8 +623,8 @@ const CATEGORIES = [
   ]}
 ];
 
-/* Horario (hora de Colombia). 0 = domingo. Cierre 24 = medianoche. */
-const HOURS = { 0:[16,21], 1:[16,22], 2:null, 3:[16,22], 4:[16,24], 5:[16,24], 6:[16,24] };
+/* Horario (hora de Colombia). 0 = domingo. Cierre 24 = medianoche. Media hora = .5 (16.5 = 4:30 p. m.). */
+const HOURS = { 0:[16.5,21], 1:[16.5,22], 2:null, 3:[16.5,22], 4:[16.5,24], 5:[16.5,24], 6:[16.5,24] };
 const DAYS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 
 /* ============================================================
@@ -813,8 +817,9 @@ function bogota(){
 }
 function hourLabel(h){
   if (h === 24) return "medianoche";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return h12 + ":00 " + (h < 12 ? "a. m." : "p. m.");
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return h12 + ":" + String(mm).padStart(2, "0") + " " + (hh < 12 ? "a. m." : "p. m.");
 }
 function renderStatus(){
   const now = bogota(), today = HOURS[now.day];
@@ -822,7 +827,7 @@ function renderStatus(){
   if (CERRADO){ box.className = "status closed"; txt.textContent = "Cerrado temporalmente"; return; }
   if (today && now.hour >= today[0] && now.hour < today[1]){
     box.className = "status open";
-    txt.textContent = "Abierto ahora, cerramos a las " + hourLabel(today[1]);
+    txt.textContent = "Abierto ahora, cerramos " + (today[1] === 24 ? "a la medianoche" : "a las " + hourLabel(today[1]));
     return;
   }
   box.className = "status closed";
@@ -1532,7 +1537,7 @@ function applyClosed(){
 }
 applyClosed();
 renderPromos(); renderCatalog(); renderContact(); renderHours(); renderStatus(); syncCart();
-setInterval(renderStatus, 60000);
+setInterval(() => { if (CERRADO && Date.now() >= CIERRE_HASTA) location.reload(); else renderStatus(); }, 60000);
 loadStock();
 loadReviews();
 </script>
